@@ -1,0 +1,238 @@
+{
+  "default_model_key": "logistic_regression",
+  "default_model_name": "Logistic Regression",
+  "selection_rationale": "Logistic Regression achieved the highest test F1-score (69.50%) and highest test recall (65.33%), catching more churning customers (49/75) than Tuned KNN (42/75) and Baseline KNN (46/75), while providing well-calibrated probability estimates.",
+  "features": [
+    "tenure_months",
+    "monthly_charges",
+    "support_calls"
+  ],
+  "target": "churned",
+  "dataset_summary": {
+    "total_records": 1000,
+    "churned_count": 374,
+    "stayed_count": 626,
+    "churn_rate": 0.374
+  },
+  "split_config": {
+    "test_size": 0.2,
+    "random_state": 42,
+    "stratified": true,
+    "train_records": 800,
+    "test_records": 200,
+    "train_churn_rate": 0.37375,
+    "test_churn_rate": 0.375
+  },
+  "original_baseline": {
+    "accuracy": 0.735,
+    "precision": 0.7246376811594203,
+    "recall": 0.5952380952380952,
+    "f1_score": 0.6535947712418301,
+    "confusion_matrix": {
+      "matrix": [
+        [
+          97,
+          19
+        ],
+        [
+          34,
+          50
+        ]
+      ],
+      "tn": 97,
+      "fp": 19,
+      "fn": 34,
+      "tp": 50
+    },
+    "test_support": {
+      "total": 200,
+      "stayed_0": 116,
+      "churned_1": 84
+    },
+    "split_type": "Unstratified 80/20 (original)",
+    "train_churn_rate": 0.3625,
+    "test_churn_rate": 0.42,
+    "params": {
+      "n_neighbors": 5,
+      "weights": "uniform",
+      "metric": "minkowski (euclidean)"
+    }
+  },
+  "stratified_baseline_knn": {
+    "accuracy": 0.785,
+    "precision": 0.7666666666666667,
+    "recall": 0.6133333333333333,
+    "f1_score": 0.6814814814814815,
+    "confusion_matrix": {
+      "matrix": [
+        [
+          111,
+          14
+        ],
+        [
+          29,
+          46
+        ]
+      ],
+      "tn": 111,
+      "fp": 14,
+      "fn": 29,
+      "tp": 46
+    },
+    "test_support": {
+      "total": 200,
+      "stayed_0": 125,
+      "churned_1": 75
+    },
+    "split_type": "Stratified 80/20",
+    "params": {
+      "n_neighbors": 5,
+      "weights": "uniform",
+      "metric": "minkowski (euclidean)"
+    }
+  },
+  "tuned_knn": {
+    "accuracy": 0.765,
+    "precision": 0.75,
+    "recall": 0.56,
+    "f1_score": 0.6412213740458015,
+    "confusion_matrix": {
+      "matrix": [
+        [
+          111,
+          14
+        ],
+        [
+          33,
+          42
+        ]
+      ],
+      "tn": 111,
+      "fp": 14,
+      "fn": 33,
+      "tp": 42
+    },
+    "test_support": {
+      "total": 200,
+      "stayed_0": 125,
+      "churned_1": 75
+    },
+    "split_type": "Stratified 80/20",
+    "params": {
+      "metric": "manhattan",
+      "n_neighbors": 19,
+      "weights": "distance"
+    },
+    "cv_scores": {
+      "mean_f1": 0.7165309617548332,
+      "mean_recall": 0.6654237288135593,
+      "mean_precision": 0.7785837850305617,
+      "mean_accuracy": 0.8037500000000002
+    }
+  },
+  "comparisons": {
+    "logistic_regression": {
+      "accuracy": 0.785,
+      "precision": 0.7424242424242424,
+      "recall": 0.6533333333333333,
+      "f1_score": 0.6950354609929078,
+      "confusion_matrix": {
+        "matrix": [
+          [
+            108,
+            17
+          ],
+          [
+            26,
+            49
+          ]
+        ],
+        "tn": 108,
+        "fp": 17,
+        "fn": 26,
+        "tp": 49
+      },
+      "test_support": {
+        "total": 200,
+        "stayed_0": 125,
+        "churned_1": 75
+      },
+      "split_type": "Stratified 80/20"
+    },
+    "random_forest": {
+      "accuracy": 0.73,
+      "precision": 0.6909090909090909,
+      "recall": 0.5066666666666667,
+      "f1_score": 0.5846153846153846,
+      "confusion_matrix": {
+        "matrix": [
+          [
+            108,
+            17
+          ],
+          [
+            37,
+            38
+          ]
+        ],
+        "tn": 108,
+        "fp": 17,
+        "fn": 37,
+        "tp": 38
+      },
+      "test_support": {
+        "total": 200,
+        "stayed_0": 125,
+        "churned_1": 75
+      },
+      "split_type": "Stratified 80/20"
+    }
+  },
+  "top_cv_configs": [
+    {
+      "n_neighbors": 19,
+      "weights": "distance",
+      "metric": "manhattan",
+      "cv_f1": 0.7165309617548332,
+      "cv_recall": 0.6654237288135593,
+      "cv_precision": 0.7785837850305617,
+      "cv_accuracy": 0.8037500000000002
+    },
+    {
+      "n_neighbors": 5,
+      "weights": "uniform",
+      "metric": "manhattan",
+      "cv_f1": 0.7157152262785221,
+      "cv_recall": 0.6819209039548023,
+      "cv_precision": 0.754538283857703,
+      "cv_accuracy": 0.79875
+    },
+    {
+      "n_neighbors": 13,
+      "weights": "uniform",
+      "metric": "manhattan",
+      "cv_f1": 0.7142116013734311,
+      "cv_recall": 0.6652542372881356,
+      "cv_precision": 0.7740253411306044,
+      "cv_accuracy": 0.8012499999999999
+    },
+    {
+      "n_neighbors": 7,
+      "weights": "uniform",
+      "metric": "manhattan",
+      "cv_f1": 0.7138129238962138,
+      "cv_recall": 0.6719774011299435,
+      "cv_precision": 0.7632439404520129,
+      "cv_accuracy": 0.7987500000000001
+    },
+    {
+      "n_neighbors": 21,
+      "weights": "distance",
+      "metric": "manhattan",
+      "cv_f1": 0.7133710733710734,
+      "cv_recall": 0.6587005649717514,
+      "cv_precision": 0.780504227601972,
+      "cv_accuracy": 0.8025
+    }
+  ]
+}
