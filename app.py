@@ -465,12 +465,81 @@ def render_model_performance(metadata: dict[str, Any]) -> None:
 
 def render_about_page(df: pd.DataFrame) -> None:
     st.title("About This Project")
-    st.markdown(
-        f"This project explores churn across {len(df):,} telecom customer records. "
-        "The candidate estimates churn from tenure, monthly charges, support calls, and contract type. "
-        "The Model Performance page documents the training evidence and historical comparison."
+    with st.container(border=True):
+        st.subheader("Telecom Customer Churn Predictor")
+        st.markdown(
+            "When subscribers leave, telecom teams have to decide where limited retention "
+            "resources can make the most difference. This project explores churn patterns and "
+            "estimates which customer profiles may benefit from a closer look."
+        )
+
+    records, models, tests = st.columns(3)
+    with records:
+        render_kpi_card("Customer records", f"{len(df):,}", "Telecom dataset", COLOR_STAYED)
+    with models:
+        render_kpi_card("Model configurations", "6", "Compared on shared training folds", COLOR_STAYED)
+    with tests:
+        render_kpi_card("Automated tests passed", "7", "Inference and app regression checks", COLOR_STAYED)
+
+    with st.container(border=True):
+        st.subheader("Technology stack")
+        st.markdown(
+            '<div aria-label="Technology stack" style="display:flex; flex-wrap:wrap; gap:.5rem;">'
+            + "".join(
+                f'<span style="background:#F0FDFA; color:{COLOR_STAYED}; border:1px solid #99F6E4; '
+                f'border-radius:999px; padding:.25rem .75rem;">{technology}</span>'
+                for technology in ("Python", "Streamlit", "scikit-learn", "pandas", "NumPy",
+                                   "Plotly", "Joblib", "unittest")
+            )
+            + "</div>",
+            unsafe_allow_html=True,
+        )
+
+    methodology, features = st.columns(2)
+    with methodology, st.container(border=True):
+        st.subheader("Machine learning methodology")
+        st.markdown(
+            "- **Inputs:** Tenure, monthly charges, support calls, and contract type. "
+            "Pipelines learn scaling and one-hot encoding inside the training folds.\n"
+            "- **Model selection:** Five shared stratified training folds compare KNN, "
+            "Logistic Regression, and Random Forest with and without contract. Mean F1 "
+            "selects the winning configuration.\n"
+            "- **Calibration:** Nested training cross-validation compares sigmoid and "
+            "isotonic calibration with the original probability estimates. The candidate "
+            "uses sigmoid-calibrated Logistic Regression."
+        )
+    with features, st.container(border=True):
+        st.subheader("What you can explore")
+        st.markdown(
+            "- **Customer Prediction:** Enter a profile to see its estimated churn probability, "
+            "classification, and provisional decision threshold.\n"
+            "- **Model explanations:** See how the four inputs contribute to the underlying "
+            "Logistic Regression score on the log-odds scale.\n"
+            "- **Data Analytics and Model Performance:** Explore churn patterns and compare "
+            "training cross-validation evidence with historical uncalibrated test results."
+        )
+
+    with st.container(border=True):
+        st.subheader("About the developer")
+        st.markdown(
+            "**Vidurvarshan S A** is a B.Tech student at Amrita Vishwa Vidyapeetham, "
+            "pursuing AI/ML through the IIT Patna–Masai collaboration. "
+            "His interests include AI/ML, Data Science, and Generative AI."
+        )
+        st.markdown(
+            "[GitHub profile](https://github.com/vidurvarshan-07) · "
+            "[LinkedIn](https://www.linkedin.com/in/vidurvarshan-sa-737892395) · "
+            "[Project repository](https://github.com/vidurvarshan-07/telecom-customer-churn-prediction)"
+        )
+
+    st.subheader("Limitations and validation")
+    st.info(
+        "Independent validation is pending. The project uses a 1,000-record snapshot with "
+        "undocumented sampling and prediction horizon. The historical test partition influenced "
+        "earlier development, and the provisional cutoff was selected using training predictions. "
+        "Treat scores as estimates and feature contributions as model associations. "
+        "Validate on fresh customer data before using the candidate for retention decisions."
     )
-    st.info("The current version is a deployment candidate pending independent validation.")
 
 
 def main() -> None:
