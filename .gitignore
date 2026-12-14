@@ -12,7 +12,15 @@ ENV/
 # Environment variables & Streamlit secrets
 .env
 .env.*
-.streamlit/secrets.toml
+!.env.example
+/.streamlit/secrets.toml
+secrets.toml
+*.pem
+*.key
+*.p12
+*.pfx
+.aws/
+.ssh/
 
 # Jupyter & testing artifacts
 .ipynb_checkpoints/
@@ -24,8 +32,35 @@ htmlcov/
 .DS_Store
 Thumbs.db
 *.log
+*.tmp
+*.temp
+*.bak
+*.swp
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
 .vscode/
 .idea/
+
+# Local research and generated outputs
+/experiments/
+/notebooks/
+/reports/
+/requirements-dev.txt
+
+# Keep other datasets and model versions private by default.
+/data/*.csv
+!/data/customers.csv
+/customers.csv
+/model/*.pkl
+/model/metrics.json
+/model/candidates/*
+!/model/candidates/v1/
+/model/candidates/v1/*
+!/model/candidates/v1/metadata.json
+!/model/candidates/v1/sigmoid.joblib
+/train.py
 
 # Local-only backup script (kept on disk, excluded from public repo)
 telecon churn predition.py

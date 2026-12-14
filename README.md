@@ -1,199 +1,127 @@
-# Telecom Customer Churn Predictor
+# Telecom Customer Churn Prediction
 
-An interactive Machine Learning web application built with **Python**, **Scikit-learn**, **Plotly**, and **Streamlit** to predict telecom customer churn, analyze customer retention patterns, and transparently compare classification models.
+A Streamlit project for exploring customer churn and estimating which subscribers may leave. The business question is how a telecom team could prioritize retention outreach when contact capacity is limited. The app shows an estimated probability, a threshold-based classification and an explanation of the underlying model score.
 
----
+The current app runs a **deployment candidate**, version **v1**. It has local verification and training cross-validation evidence. Independent validation is pending.
 
-## Project Overview
+The project owner verified that the bundled dataset may be used and published for this portfolio project. This confirmation applies to this release and does not grant a general-purpose data license. Source and collection details remain undocumented here.
 
-The **Telecom Customer Churn Predictor** helps identify customers at risk of cancelling their telecom subscription (`churned = 1`) versus staying active (`churned = 0`). Originally developed as a baseline K-Nearest Neighbors (KNN) notebook experiment, the project has been upgraded into a reproducible, leak-free ML training pipeline and a multi-page interactive analytics and prediction dashboard.
+## Dataset
 
----
+The local snapshot in `data/customers.csv` contains 1,000 records and six columns. There are 374 positive labels and 626 negative labels. The observation date, prediction horizon and sampling process are undocumented.
 
-## Problem Statement
+- `customer_id` is a record identifier and is excluded from every model.
+- `tenure_months`, `monthly_charges` and `support_calls` are numeric predictors.
+- `contract` is categorical. The two observed values are `Month-to-month` and `One year`.
+- `churned` is the binary target, with 1 indicating churn.
 
-Customer churn is one of the largest revenue drains in subscription businesses. Acquiring a new customer is significantly more expensive than retaining an existing one. By spotting high-risk subscribers early—such as newer customers facing higher monthly bills and frequent support calls—retention teams can intervene with proactive support or plan adjustments before cancellation occurs.
+The local EDA notebook and report document distributions and subgroup differences. Those associations cannot establish causation.
 
----
+## Application architecture
 
-## Project Objectives
+- `app.py` provides Home, Customer Prediction, Data Analytics, Model Performance and About pages.
+- `utils.py` loads the dataset and supports dashboard summaries. Its legacy inference helpers remain available locally.
+- `candidate.py` verifies and loads the candidate, validates inputs, maps probabilities using the fitted class labels and computes explanations.
+- `model/candidates/v1/sigmoid.joblib` and `metadata.json` form the candidate bundle. The metadata carries the model and dataset hashes, feature schema, dependency versions, cutoff, training reference ranges and evaluation evidence.
+- `test_candidate.py` covers the release workflow. `.streamlit/config.toml` defines the theme and server defaults.
 
-1. Preserve a clean, reproducible ML workflow using Scikit-learn `Pipeline` (`StandardScaler` + classifier) to eliminate data leakage and training/serving mismatches.
-2. Tune KNN hyperparameters via 5-fold Stratified Cross-Validation (`GridSearchCV`) optimizing F1-score, and compare against Logistic Regression and Random Forest on an identical stratified 80/20 split.
-3. Select the default production model based on actual evaluation evidence—prioritizing **Recall** and **F1-score** rather than accuracy alone.
-4. Deliver a modern, beginner-friendly Streamlit web dashboard for real-time predictions, exploratory data analysis, and model performance inspection.
+The app reads the candidate bundle at runtime and uses the CSV for its dashboard. The training scripts are optional for deployment. Legacy artifacts, notebook outputs and experiment runs are kept separately from the release snapshot. The candidate metadata records the original Phase 1 and Phase 2 source run IDs.
 
----
+## Phase 1 — model selection
 
-## Technologies Used
+A fixed stratified 80/20 split (`random_state=42`) produced 800 training and 200 historical test records. All six configurations shared the same five shuffled stratified training folds. Numeric features were standardized for KNN and Logistic Regression and passed through for Random Forest. The contract-enabled variants used a `ColumnTransformer` with `OneHotEncoder(handle_unknown="ignore")`. Learned transformations were fitted inside each pipeline and CV fold.
 
-- **Language:** Python 3
-- **Web Framework:** Streamlit
-- **Data Manipulation:** Pandas, NumPy
-- **Machine Learning:** Scikit-learn (`Pipeline`, `StandardScaler`, `LogisticRegression`, `KNeighborsClassifier`, `RandomForestClassifier`, `GridSearchCV`, `StratifiedKFold`)
-- **Model Serialization:** Joblib
-- **Interactive Visualizations:** Plotly
+Grid search compared KNN neighborhood size, weights and distance metric, Logistic Regression regularization and class weighting, and Random Forest depth, leaf size and feature sampling. The highest mean training CV F1 determined the winner. The historical test partition was scored after selection.
 
----
+Scores are **mean ± fold standard deviation**, in percentage points. The local Phase 1 evaluation JSON records the complete grids and estimator parameters.
 
-## Dataset Description
+| Model | Contract | F1 | Accuracy | Precision | Recall | ROC-AUC | Best tuned parameters |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
+| KNN | No | 71.65 ± 3.03 | 80.38 ± 1.84 | 77.86 ± 3.67 | 66.54 ± 4.45 | 84.53 ± 1.75 | 19 neighbors, distance, Manhattan |
+| KNN | Yes | 76.59 ± 2.10 | 83.38 ± 1.88 | 81.39 ± 5.44 | 72.56 ± 2.39 | 89.05 ± 2.93 | 19 neighbors, distance, Manhattan |
+| Logistic Regression | No | 74.83 ± 1.69 | 80.00 ± 1.31 | 70.70 ± 2.23 | 79.59 ± 3.14 | 87.83 ± 1.88 | C=0.01, balanced |
+| **Logistic Regression** | **Yes** | **79.23 ± 3.43** | 83.62 ± 2.63 | 75.39 ± 3.79 | 83.59 ± 4.14 | 91.50 ± 1.85 | C=100, balanced |
+| Random Forest | No | 71.60 ± 2.11 | 79.62 ± 1.02 | 74.67 ± 1.56 | 68.88 ± 3.64 | 84.27 ± 2.16 | depth unlimited, all features, leaf size 4 |
+| Random Forest | Yes | 77.05 ± 3.37 | 84.00 ± 2.33 | 83.16 ± 4.65 | 71.89 ± 3.58 | 89.35 ± 2.50 | depth 5, sqrt features, leaf size 8 |
 
-- **File:** `data/customers.csv`
-- **Records:** `1,000` customer rows (`0` missing values, `0` duplicate rows)
-- **Target Variable (`churned`):**
-  - `0` — Retained / Stayed: `626` customers (`62.6%`)
-  - `1` — Churned: `374` customers (`37.4%`)
-- **Additional Column in CSV:** `contract` (`Month-to-month`: `610`, `One year`: `390`) — explored in Data Analytics for context, while the predictive models intentionally preserve the original 3-feature scope.
-- **Privacy Note:** Contains only anonymized integer `customer_id` (`1`–`1000`) and numeric/categorical service attributes; no personal names, emails, phone numbers, addresses, or sensitive PII are stored.
+Both forests used 200 trees. Adding contract raised mean CV F1 in all three model families on this snapshot.
 
----
+## Phase 2 — calibration and threshold
 
-## Features Used
+Calibration compared the fixed Phase 1 winner against sigmoid and isotonic calibration on five shared outer training folds. Each calibrator was fitted using predictions from five inner folds within the outer training partition. The historical test rows were excluded. Lower Brier score and log loss are better.
 
-All models in `train.py` use the following 3 numeric features:
+| Method | Training OOF Brier score | Training OOF log loss |
+| --- | ---: | ---: |
+| Uncalibrated | 0.11650 | 0.36270 |
+| **Sigmoid** | **0.11015** | **0.34855** |
+| Isotonic | 0.11317 | 0.47751 |
 
-| Feature | Type | Dataset Range | Mean | Correlation with Churn | Meaning |
-| :--- | :---: | :---: | :---: | :---: | :--- |
-| `tenure_months` | Integer | `1` – `71` | `35.49` | `-0.376` | Months the customer has remained subscribed |
-| `monthly_charges` | Integer | `301` – `1,499` | `919.42` | `+0.282` | Monthly billing amount |
-| `support_calls` | Integer | `0` – `7` | `2.03` | `+0.406` | Number of customer support calls made |
+Sigmoid had the lowest pooled out-of-fold log loss and Brier score. The threshold sweep used training out-of-fold predictions, from 0.10 to 0.90 in steps of 0.01. For sigmoid, 0.38 maximized F1 on that grid. Moving from 0.50 to 0.38 raised recall from 76.25% to 83.28% while reducing precision from 80.85% to 75.45%. The cutoff is provisional. It was selected for F1, and the hypothetical retention-cost scenarios in the local study do not establish a business-optimal threshold.
 
----
+## Phase 3 — candidate and explanation
 
-## Machine Learning Workflow
+Candidate v1 uses the sigmoid-calibrated Logistic Regression refit on the training partition with all four inputs. A score at or above **0.38** triggers the likely-to-churn label. The UI displays the estimated probability separately and warns on values outside per-feature training ranges. Probability formatting preserves the scores used for classification.
 
-1. **Data Loading & Validation (`train.py`):** Verifies required columns and confirms zero missing values.
-2. **Stratified Train-Test Split:** `80%` training (`800` rows, `37.38%` churn) and `20%` testing (`200` rows, `37.50%` churn) using `random_state=42` and `stratify=y`.
-3. **Leak-Free Preprocessing (`Pipeline`):** Bundles `StandardScaler` inside each classifier `Pipeline` so scaling statistics ($\mu, \sigma$) are fit exclusively on training folds and applied identically at prediction time.
-4. **Hyperparameter Tuning (`GridSearchCV`):** Runs 5-fold `StratifiedKFold` CV on the `800`-row training set across `n_neighbors` (`3`–`21`), `weights` (`uniform`, `distance`), and `metric` (`euclidean`, `manhattan`), optimizing **F1-score**.
-5. **Evaluation & Serialization:** Evaluates all candidate models on the unseen `200`-row test set and saves trained Pipelines to `model/` using `joblib` along with `model/metrics.json`.
+For explanations, the app multiplies each transformed feature by its fitted Logistic Regression coefficient and sums the contract indicator terms. The terms plus the intercept reconstruct the underlying model’s log-odds score. Sigmoid calibration maps that score to an estimated probability separately. The contributions describe model associations on the log-odds scale and cannot establish causal effects.
 
----
+## Evaluation by model version
 
-## Algorithms Compared
+Confusion counts below are ordered TN, FP, FN, TP. The two historical test rows describe different uncalibrated models. Phase 2 scores come from training out-of-fold predictions.
 
-1. **Original KNN (`K=5`, Unstratified Split):** Baseline reproduction of the original notebook workflow.
-2. **Baseline KNN (`K=5`, Stratified Split):** Isolates the effect of stratified splitting vs. hyperparameter tuning.
-3. **Tuned KNN (`K=19`, `weights='distance'`, `metric='manhattan'`):** Best KNN configuration selected by 5-fold CV F1-score (`71.65%` CV F1).
-4. **Logistic Regression (`Pipeline` with `StandardScaler`):** **Selected Default Model** — achieved the highest test **F1-score (`69.50%`)** and **Recall (`65.33%`)**, plus calibrated churn probability outputs.
-5. **Random Forest (`n_estimators=200`):** Non-linear tree-ensemble benchmark.
+| Model and evaluation partition | Accuracy | Precision | Recall | F1 | ROC-AUC | Counts |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Legacy three-feature Logistic Regression, historical test | 78.50% | 74.24% | 65.33% | 69.50% | — | 108, 17, 26, 49 |
+| Phase 1 four-feature uncalibrated Logistic Regression, historical test | 81.50% | 77.94% | 70.67% | 74.13% | 89.43% | 110, 15, 22, 53 |
+| Phase 2 four-feature sigmoid Logistic Regression at 0.38, training OOF | — | 75.45% | 83.28% | 79.17% | — | 420, 81, 50, 249 |
 
----
+The historical test partition influenced earlier development. Candidate v1 has no independent test result. Its Phase 2 evidence describes predictions made during cross-validation, before the final refit, and helped select both calibration and cutoff.
 
-## Model Evaluation Table
+## Run locally
 
-All stratified models were evaluated on the exact same held-out `200`-customer test set (`125` stayed, `75` churned). Row 1 reproduces the original unstratified split (`116` stayed, `84` churned).
+Use Python **3.14**. The verified Windows environment used Python **3.14.6** with the versions in `requirements.txt`. Run these commands from the project root in an activated virtual environment with an authorized local dataset and the trusted candidate bundle in place.
 
-| Model | Split | Accuracy | Precision | Recall | F1-Score | Confusion Matrix (`TN, FP, FN, TP`) |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| Original KNN (`K=5`) | Unstratified 80/20 | 73.50% | 72.46% | 59.52% | 65.36% | `97, 19, 34, 50` |
-| Baseline KNN (`K=5`) | Stratified 80/20 | 78.50% | 76.67% | 61.33% | 68.15% | `111, 14, 29, 46` |
-| Tuned KNN (`K=19`, distance, manhattan) | Stratified 80/20 | 76.50% | 75.00% | 56.00% | 64.12% | `111, 14, 33, 42` |
-| **Logistic Regression (Default)** | Stratified 80/20 | **78.50%** | **74.24%** | **65.33%** | **69.50%** | **`108, 17, 26, 49`** |
-| Random Forest (`200` trees) | Stratified 80/20 | 73.00% | 69.09% | 50.67% | 58.46% | `108, 17, 37, 38` |
-
-> **Why Logistic Regression is the default:** Although Tuned KNN scored `71.65%` F1 during 5-fold CV, it achieved `64.12%` F1 and `56.00%` recall on the held-out test set. **Logistic Regression** caught the most churners (`49` of `75`, only `26` missed) with the highest F1-score (`69.50%`) and provides calibrated probability estimates. Users can still switch to Baseline KNN or Tuned KNN in the UI for comparison.
-
----
-
-## Application Screenshots
-
-> *Screenshots will be added after final local/cloud deployment.*
->
-> Planned captures:
-> - **Home Dashboard:** KPI cards (`1,000` customers, `374` churned, `626` retained, `37.4%` churn rate) and churn split chart.
-> - **Customer Prediction:** Interactive prediction form, calibrated probability bar (Logistic Regression), plain-English explanation, and cross-model comparison.
-> - **Data Analytics:** Interactive Plotly distributions and feature correlation charts.
-> - **Model Performance:** 5-model comparison table and Confusion Matrix heatmap.
-
----
-
-## Repository Structure
-
-```text
-telecom-churn-prediction/
-├── app.py                              # Streamlit web application
-├── train.py                            # Offline ML training, tuning & evaluation script
-├── utils.py                            # Reusable data, validation, and prediction helpers
-├── requirements.txt                    # Python dependencies
-├── README.md                           # Project documentation
-├── .gitignore                          # Excludes caches, virtual environments, and secrets
-├── .streamlit/
-│   └── config.toml                     # Minimal light theme configuration
-├── data/
-│   └── customers.csv                   # Telecom churn dataset (1,000 records)
-└── model/
-    ├── logistic_regression_model.pkl   # Default Logistic Regression Pipeline
-    ├── churn_model.pkl                 # Tuned KNN Pipeline (K=19, distance, manhattan)
-    ├── knn_baseline_model.pkl          # Stratified Baseline KNN Pipeline (K=5)
-    └── metrics.json                    # Verified evaluation metrics & CV summary
+```sh
+python -m venv .venv
+# PowerShell: .\.venv\Scripts\Activate.ps1
+# macOS/Linux: source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pip check
+python -m streamlit run app.py --server.address 127.0.0.1
 ```
 
----
+Open the localhost URL printed by Streamlit. The loader requires the metadata’s exact scikit-learn version and verifies the artifact checksum. Load joblib files only from trusted sources.
 
-## Installation Instructions
+### Automated tests
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/<your-username>/telecom-churn-prediction.git
-   cd telecom-churn-prediction
-   ```
+```sh
+python -B -m unittest discover -v
+git diff --check
+```
 
-2. **Create and activate a virtual environment:**
-   - **Windows (PowerShell):**
-     ```powershell
-     python -m venv .venv
-     .\.venv\Scripts\Activate.ps1
-     ```
-   - **macOS / Linux:**
-     ```bash
-     python3 -m venv .venv
-     source .venv/bin/activate
-     ```
+The tests use the candidate bundle and local CSV. They cover preprocessing, inference, threshold boundaries, artifact failures, probability formatting, explanation arithmetic and Streamlit flows.
 
-3. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
+## Limitations and future work
 
----
+- Sampling, prediction horizon and representativeness are unverified. Validate on fresh, time-appropriate data before operational use.
+- Phase 2 reused training out-of-fold evidence to choose the calibration method and cutoff. These results may overstate how well the chosen settings generalize.
+- Per-feature range warnings cannot detect unusual feature combinations. Review drift, calibration and relevant subgroup behavior on new data.
+- Set the operational threshold using measured outreach costs, capacity and intervention outcomes. Estimated probabilities do not guarantee individual behavior.
 
-## Instructions to Run Locally
+## Release and Streamlit Cloud checklist
 
-1. *(Optional)* Re-run the training pipeline to regenerate saved models and `model/metrics.json`:
-   ```bash
-   python train.py
-   ```
-2. Launch the Streamlit application:
-   ```bash
-   streamlit run app.py
-   ```
-3. Open the local URL shown in your terminal (typically `http://localhost:8501`).
+1. Review the release file list and confirm the scope of any reuse license before tagging a release. The original Git history includes legacy artifacts.
+2. Smoke-test a clean Linux Python 3.14 environment with the pinned dependencies. Run the tests and launch the app from the release files.
+3. Select the approved GitHub repo and branch, entrypoint `app.py`, and Python 3.14 in Community Cloud Advanced settings. Use the root `requirements.txt`. Verify the prediction, analytics and evaluation pages and review startup logs. See [Community Cloud deployment](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy) and [dependency setup](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/app-dependencies).
 
----
+## Reproduce the candidate
 
-## Deployment Instructions (GitHub & Streamlit Community Cloud)
+Use the matching Python and dependency versions. Run the following from the repository root. Replace the example run paths with the directories printed by the preceding commands.
 
-1. **Push the project to GitHub:**
-   ```bash
-   git init
-   git add .
-   git commit -m "Initial commit: Telecom Customer Churn Predictor"
-   git branch -M main
-   git remote add origin https://github.com/<your-username>/telecom-churn-prediction.git
-   git push -u origin main
-   ```
-2. **Deploy on Streamlit Community Cloud:**
-   - Sign in at [share.streamlit.io](https://share.streamlit.io/) with your GitHub account.
-   - Click **New app**.
-   - Select your repository (`telecom-churn-prediction`), branch (`main`), and main file path (`app.py`).
-   - Click **Deploy!** Streamlit Cloud will install packages from `requirements.txt` and start the application.
+```sh
+python -m pip install -r requirements-training.txt
+python train_experimental.py
+python train_calibration.py experiments/phase1-RUN_ID
+python build_candidate.py experiments/phase1-RUN_ID experiments/phase2-RUN_ID --output experiments/reproduced-v1
+```
 
----
-
-## Project Limitations
-
-- **Small Sample Size (`1,000` records):** Performance metrics on a `200`-row test split can shift noticeably when a few borderline predictions change.
-- **Three-Feature Scope:** Predictive models only use `tenure_months`, `monthly_charges`, and `support_calls`. Additional signals such as `contract` type, payment behavior, or usage trends could improve recall further.
-- **Moderate Recall (`65.33%`):** Roughly 1 in 3 churning customers is still missed, so predictions should assist—not replace—human retention teams.
-- **Static Training Snapshot:** Saved `.pkl` models do not update automatically with new customer records until `train.py` is re-run.
+These commands retrain models and create new local run directories. The packaging command copies the selected Phase 2 sigmoid artifact and compiles its metadata into a new directory. It refuses to overwrite an existing bundle.

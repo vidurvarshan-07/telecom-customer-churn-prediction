@@ -31,7 +31,7 @@ MODEL_REGISTRY = {
         "description": (
             "Selected as the default model because it achieved the highest test "
             "F1-score (69.50%) and recall (65.33%), catching more churning customers "
-            "and providing calibrated churn probabilities."
+            "and providing estimated churn probabilities."
         ),
     },
     "baseline_knn": {

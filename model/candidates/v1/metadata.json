@@ -1,0 +1,139 @@
+{
+  "version": "v1",
+  "model_name": "Sigmoid-calibrated Logistic Regression",
+  "features": [
+    "tenure_months",
+    "monthly_charges",
+    "support_calls",
+    "contract"
+  ],
+  "contract_categories": [
+    "Month-to-month",
+    "One year"
+  ],
+  "threshold": 0.38,
+  "training_reference": {
+    "tenure_months": {
+      "min": 1.0,
+      "max": 71.0,
+      "mean": 34.8575
+    },
+    "monthly_charges": {
+      "min": 301.0,
+      "max": 1499.0,
+      "mean": 921.11125
+    },
+    "support_calls": {
+      "min": 0.0,
+      "max": 7.0,
+      "mean": 2.02875
+    }
+  },
+  "artifact_sha256": "7e5d8489c701832f02fe6eb655c405e6b4a92ae38bac17f9107945e659f3d8ba",
+  "dataset_sha256": "47330cf5a664a7985fe8352454c78661736b9ad9dba0f3632f192d4e53abaf9c",
+  "sklearn_version": "1.9.1",
+  "source_runs": [
+    "phase1-4d24c93cae90",
+    "phase2-332f4fb433b2"
+  ],
+  "dependency_versions": {
+    "python": "3.14.6",
+    "scikit-learn": "1.9.1",
+    "numpy": "2.5.4",
+    "pandas": "3.0.6",
+    "joblib": "1.6.0",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2"
+  },
+  "classifier_parameters": {
+    "C": 100,
+    "class_weight": "balanced",
+    "dual": false,
+    "fit_intercept": true,
+    "intercept_scaling": 1,
+    "l1_ratio": 0.0,
+    "max_iter": 1000,
+    "n_jobs": null,
+    "penalty": "deprecated",
+    "random_state": 42,
+    "solver": "lbfgs",
+    "tol": 0.0001,
+    "verbose": 0,
+    "warm_start": false
+  },
+  "phase1_training_cv": {
+    "f1": {
+      "mean": 0.7922738144718713,
+      "std": 0.03425206845064111
+    },
+    "accuracy": {
+      "mean": 0.8362499999999999,
+      "std": 0.026339134382131837
+    },
+    "precision": {
+      "mean": 0.7539229829236971,
+      "std": 0.03789334117554817
+    },
+    "recall": {
+      "mean": 0.8358757062146893,
+      "std": 0.041391266434155
+    },
+    "roc_auc": {
+      "mean": 0.9150114001230631,
+      "std": 0.018452407898159193
+    }
+  },
+  "phase1_uncalibrated_historical_test": {
+    "accuracy": 0.815,
+    "precision": 0.7794117647058824,
+    "recall": 0.7066666666666667,
+    "f1": 0.7412587412587412,
+    "roc_auc": 0.8942933333333334,
+    "confusion_matrix_labels": [
+      0,
+      1
+    ],
+    "confusion_matrix": [
+      [
+        110,
+        15
+      ],
+      [
+        22,
+        53
+      ]
+    ]
+  },
+  "phase2_training_oof": {
+    "calibration": {
+      "uncalibrated": {
+        "brier_score": 0.11650339510312807,
+        "log_loss": 0.3626990279551444
+      },
+      "sigmoid": {
+        "brier_score": 0.11014785252133816,
+        "log_loss": 0.3485532150367935
+      },
+      "isotonic": {
+        "brier_score": 0.11317040013828798,
+        "log_loss": 0.4775092971572888
+      }
+    },
+    "threshold_results": {
+      "threshold": 0.38,
+      "precision": 0.7545454545454545,
+      "recall": 0.8327759197324415,
+      "f1": 0.7917329093799682,
+      "tn": 420,
+      "fp": 81,
+      "fn": 50,
+      "tp": 249,
+      "hypothetical_costs": {
+        "1_to_1": 131,
+        "5_to_1": 331,
+        "10_to_1": 581
+      }
+    },
+    "training_rows": 800
+  }
+}
